@@ -59,7 +59,7 @@ standalone Tomcat 9 installed by the instance bootstrap script.
 | SSM Session Manager instead of SSH or a bastion host | No inbound management port to defend, and sessions are auditable |
 | IMDSv2 required on every instance | Blocks SSRF-style theft of instance credentials |
 | WAR stored in S3 and pulled by the instance role | Simple, private artifact delivery without a third-party registry |
-| WAR checksum embedded in the launch template user data | A new release automatically rolls the fleet, with at least 50% of capacity healthy |
+| WAR content hash (`filemd5`) embedded in the launch template user data, and `source_hash` on the S3 object | A new release automatically rolls the fleet, with at least 50% of capacity healthy. S3's own ETag is deliberately not used: large uploads are multipart, so the ETag never equals the file's MD5 and would show a permanent diff on every plan |
 | Latest Amazon Linux 2023 AMI resolved from an SSM parameter | No hardcoded AMI IDs, so the code works in any region |
 | Tomcat download verified against the Apache SHA-512 | Supply-chain integrity for the one artifact fetched from the internet |
 | Free S3 gateway endpoint on the private route tables | WAR downloads bypass the NAT gateway |
@@ -125,8 +125,9 @@ scripts/deploy.sh apply     # builds the WAR, then terraform apply, then prints 
 Allow about 10 minutes for the first apply (RDS alone takes around 9) and a few more for the instances to install Tomcat
 and pass ALB health checks.
 
-- **New release:** rebuild the WAR and run `terraform apply`. The WAR checksum is part of the launch template, so the
-  Auto Scaling group does a rolling instance refresh.
+- **New release:** rebuild the WAR and run `terraform apply` (or `scripts/deploy.sh apply`). The WAR's content hash is
+  part of the launch template, so the Auto Scaling group does a rolling instance refresh: one instance is replaced, must
+  pass ALB health checks, then the next. Expect about 13 minutes end to end; the site keeps serving throughout.
 - **Shell access:** `aws ssm start-session --target <instance-id>` (there is no SSH).
 
 ## Run locally
@@ -157,6 +158,8 @@ GitHub Actions (`.github/workflows/ci.yml`) runs both on every push and pull req
 | `terraform apply` on real AWS (66 resources, us-east-1) | Passing |
 | State migrated to S3; encrypted, versioned, public access blocked | Passing |
 | State locking: while one `plan` held the lock, a second was refused with `ConditionalCheckFailedException` | Passing |
+| Zero-downtime release: a new WAR rolled both instances one at a time; the site returned HTTP 200 throughout and a fresh register and login worked afterwards | Passing |
+| `terraform plan` after a release | No changes (idempotent) |
 | Both ASG instances bootstrap Tomcat from user data and pass ALB health checks | Passing |
 | Register, login, wrong password, duplicate user, SQL injection and missing CSRF token, through the ALB against RDS | Passing (200 / Welcome / 401 / 409 / 401 / 403) |
 
