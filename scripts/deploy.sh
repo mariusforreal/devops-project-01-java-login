@@ -13,7 +13,11 @@ echo "==> Building application"
 
 echo "==> Terraform init"
 cd "$ROOT/infra"
-terraform init -input=false
+if [ ! -f backend.hcl ]; then
+  echo "infra/backend.hcl not found. Run scripts/bootstrap-backend.sh first to create the remote state backend." >&2
+  exit 1
+fi
+terraform init -input=false -backend-config=backend.hcl
 
 case "$ACTION" in
   plan)

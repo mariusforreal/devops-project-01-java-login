@@ -52,3 +52,10 @@ jobs:
       - name: Validate
         working-directory: infra
         run: terraform validate
+
+      - name: Validate remote-state bootstrap
+        working-directory: bootstrap
+        run: |
+          terraform fmt -check -recursive
+          terraform init -backend=false -input=false
+          terraform validate

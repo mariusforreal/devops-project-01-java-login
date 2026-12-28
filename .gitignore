@@ -21,6 +21,7 @@ override.tf.json
 terraform.rc
 tfplan
 *.tfplan
+backend.hcl
 
 # Secrets / local config
 .env
