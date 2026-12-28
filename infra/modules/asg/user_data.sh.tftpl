@@ -4,7 +4,7 @@
 set -euxo pipefail
 exec > >(tee /var/log/user-data.log | logger -t user-data -s 2>/dev/console) 2>&1
 
-# WAR checksum (changes on every release, which makes Terraform roll the instances): ${war_etag}
+# WAR checksum (changes on every release, which makes Terraform roll the instances): ${war_hash}
 
 TOMCAT_VERSION="${tomcat_version}"
 TOMCAT_HOME="/opt/tomcat"

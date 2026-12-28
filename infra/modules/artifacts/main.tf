@@ -80,7 +80,10 @@ resource "aws_s3_object" "war" {
   bucket = aws_s3_bucket.artifacts.id
   key    = "releases/ROOT.war"
   source = var.war_path
-  etag   = filemd5(var.war_path)
+
+  # Change detection. Do not use `etag` here: large files are uploaded in multiple parts and S3 then
+  # reports a multipart ETag that never equals the file's MD5, which shows up as a permanent diff.
+  source_hash = filemd5(var.war_path)
 
   depends_on = [aws_s3_bucket_server_side_encryption_configuration.artifacts]
 }

@@ -98,7 +98,7 @@ resource "aws_launch_template" "app" {
     tomcat_version    = var.tomcat_version
     artifact_bucket   = var.artifact_bucket
     artifact_key      = var.artifact_key
-    war_etag          = var.war_etag
+    war_hash          = var.war_hash
     db_secret_arn     = var.db_secret_arn
     log_group         = var.log_group_name
     metrics_namespace = var.metrics_namespace

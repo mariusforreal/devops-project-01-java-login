@@ -50,8 +50,8 @@ variable "artifact_key" {
   type = string
 }
 
-variable "war_etag" {
-  description = "WAR checksum; embedded in user data so a new release replaces the instances"
+variable "war_hash" {
+  description = "WAR content hash; embedded in user data so a new release replaces the instances"
   type        = string
 }
 

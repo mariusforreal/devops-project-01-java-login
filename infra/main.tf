@@ -65,7 +65,7 @@ module "asg" {
   artifact_bucket     = module.artifacts.bucket_name
   artifact_bucket_arn = module.artifacts.bucket_arn
   artifact_key        = module.artifacts.war_key
-  war_etag            = module.artifacts.war_etag
+  war_hash            = module.artifacts.war_hash
   db_secret_arn       = module.rds.secret_arn
   log_group_name      = local.app_log_group
   metrics_namespace   = local.metrics_namespace
