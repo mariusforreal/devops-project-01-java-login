@@ -5,7 +5,7 @@ environment  = "dev"
 
 # Cost vs. resilience
 single_nat_gateway = true  # false = one NAT gateway per AZ
-db_multi_az        = false # true = Multi-AZ RDS (as in the original project)
+db_multi_az        = false # true = Multi-AZ RDS (higher availability, roughly double the cost)
 
 instance_type        = "t3.small"
 asg_min_size         = 2

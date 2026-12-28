@@ -1,7 +1,7 @@
 data "aws_caller_identity" "current" {}
 
 # Private, encrypted, versioned bucket that holds the application WAR.
-# It replaces the JFrog Artifactory repository used by the original project.
+# Instances pull the release from here at boot using their IAM role (no stored credentials).
 resource "aws_s3_bucket" "artifacts" {
   bucket        = "${var.name}-artifacts-${data.aws_caller_identity.current.account_id}"
   force_destroy = true

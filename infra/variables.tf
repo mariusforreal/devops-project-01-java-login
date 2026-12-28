@@ -62,7 +62,7 @@ variable "db_instance_class" {
 }
 
 variable "db_multi_az" {
-  description = "Enable Multi-AZ for RDS (the original project used Multi-AZ; costs roughly double)"
+  description = "Enable Multi-AZ for RDS (standby replica in a second AZ; costs roughly double)"
   type        = bool
   default     = false
 }

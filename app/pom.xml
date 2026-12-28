@@ -13,7 +13,7 @@
 	<version>1.0</version>
 	<packaging>war</packaging>
 	<name>dptweb</name>
-	<description>Java login application deployed on Tomcat behind an ALB (DevOps Project 01)</description>
+	<description>Java login application deployed on Tomcat behind an ALB</description>
 
 	<properties>
 		<java.version>17</java.version>
