@@ -1,0 +1,107 @@
+#!/bin/bash
+# Bootstraps an Amazon Linux 2023 instance: Java 17 + Tomcat 9 + the application WAR.
+# Rendered by Terraform (templatefile). Literal shell braces are escaped with a doubled dollar sign.
+set -euxo pipefail
+exec > >(tee /var/log/user-data.log | logger -t user-data -s 2>/dev/console) 2>&1
+
+# WAR checksum (changes on every release, which makes Terraform roll the instances): ${war_etag}
+
+TOMCAT_VERSION="${tomcat_version}"
+TOMCAT_HOME="/opt/tomcat"
+REGION="${aws_region}"
+
+dnf install -y java-17-amazon-corretto-headless jq amazon-cloudwatch-agent
+
+# --- Tomcat (downloaded from Apache and verified against the published SHA-512) ---
+id tomcat >/dev/null 2>&1 || useradd --system --home-dir "$TOMCAT_HOME" --shell /sbin/nologin tomcat
+cd /tmp
+BASE_URL="https://archive.apache.org/dist/tomcat/tomcat-9/v$${TOMCAT_VERSION}/bin"
+curl -fsSL --retry 5 -O "$BASE_URL/apache-tomcat-$${TOMCAT_VERSION}.tar.gz"
+curl -fsSL --retry 5 -O "$BASE_URL/apache-tomcat-$${TOMCAT_VERSION}.tar.gz.sha512"
+sha512sum -c "apache-tomcat-$${TOMCAT_VERSION}.tar.gz.sha512"
+mkdir -p "$TOMCAT_HOME"
+tar -xzf "apache-tomcat-$${TOMCAT_VERSION}.tar.gz" -C "$TOMCAT_HOME" --strip-components=1
+rm -rf "$TOMCAT_HOME"/webapps/*   # drop the default apps (docs, manager, examples)
+
+# --- Application ---
+aws s3 cp "s3://${artifact_bucket}/${artifact_key}" "$TOMCAT_HOME/webapps/ROOT.war" --region "$REGION"
+
+# Database credentials come from Secrets Manager and are exposed to Tomcat as environment variables.
+SECRET_JSON=$(aws secretsmanager get-secret-value --secret-id "${db_secret_arn}" --region "$REGION" --query SecretString --output text)
+umask 077
+cat > "$TOMCAT_HOME/bin/setenv.sh" <<ENVEOF
+export DB_HOST="$(echo "$SECRET_JSON" | jq -r .host)"
+export DB_PORT="$(echo "$SECRET_JSON" | jq -r .port)"
+export DB_NAME="$(echo "$SECRET_JSON" | jq -r .dbname)"
+export DB_USERNAME="$(echo "$SECRET_JSON" | jq -r .username)"
+export DB_PASSWORD="$(echo "$SECRET_JSON" | jq -r .password)"
+export CATALINA_OPTS="-Xms256m -Xmx512m -XX:+UseG1GC -Djava.security.egd=file:/dev/./urandom"
+ENVEOF
+umask 022
+
+chown -R tomcat:tomcat "$TOMCAT_HOME"
+chmod 750 "$TOMCAT_HOME/bin/setenv.sh"
+chmod +x "$TOMCAT_HOME"/bin/*.sh
+
+cat > /etc/systemd/system/tomcat.service <<'UNITEOF'
+[Unit]
+Description=Apache Tomcat 9
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=forking
+User=tomcat
+Group=tomcat
+Environment=JAVA_HOME=/usr/lib/jvm/java-17-amazon-corretto
+Environment=CATALINA_HOME=/opt/tomcat
+Environment=CATALINA_BASE=/opt/tomcat
+Environment=CATALINA_PID=/opt/tomcat/temp/tomcat.pid
+ExecStart=/opt/tomcat/bin/startup.sh
+ExecStop=/opt/tomcat/bin/shutdown.sh
+Restart=on-failure
+RestartSec=10
+UMask=0027
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
+UNITEOF
+
+# --- CloudWatch agent: Tomcat logs + memory/disk metrics ---
+cat > /opt/aws/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.json <<CWEOF
+{
+  "agent": { "run_as_user": "root" },
+  "logs": {
+    "logs_collected": {
+      "files": {
+        "collect_list": [
+          {
+            "file_path": "/opt/tomcat/logs/catalina.out",
+            "log_group_name": "${log_group}",
+            "log_stream_name": "{instance_id}/catalina.out"
+          },
+          {
+            "file_path": "/var/log/user-data.log",
+            "log_group_name": "${log_group}",
+            "log_stream_name": "{instance_id}/user-data.log"
+          }
+        ]
+      }
+    }
+  },
+  "metrics": {
+    "namespace": "${metrics_namespace}",
+    "append_dimensions": { "AutoScalingGroupName": "\$${aws:AutoScalingGroupName}" },
+    "metrics_collected": {
+      "mem": { "measurement": ["mem_used_percent"] },
+      "disk": { "measurement": ["used_percent"], "resources": ["/"] }
+    }
+  }
+}
+CWEOF
+
+systemctl daemon-reload
+systemctl enable --now tomcat
+/opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl -a fetch-config -m ec2 -s -c file:/opt/aws/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.json

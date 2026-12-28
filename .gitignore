@@ -1,0 +1,35 @@
+# Maven
+target/
+*.war
+*.jar
+!.mvn/wrapper/maven-wrapper.jar
+
+# Terraform
+**/.terraform/*
+*.tfstate
+*.tfstate.*
+crash.log
+crash.*.log
+*.tfvars
+*.tfvars.json
+!*.tfvars.example
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terraformrc
+terraform.rc
+tfplan
+*.tfplan
+
+# Secrets / local config
+.env
+*.pem
+settings.xml
+
+# IDE / OS
+.idea/
+.vscode/
+.DS_Store
+*.class
+*.log
