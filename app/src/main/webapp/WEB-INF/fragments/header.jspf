@@ -1,0 +1,32 @@
+<%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
+<%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title><c:out value="${pageTitle}" default="CloudLogin"/> | CloudLogin</title>
+<meta name="description" content="A three-tier Java web application running on AWS, provisioned entirely with Terraform.">
+<link rel="stylesheet" href="${pageContext.request.contextPath}/css/app.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="container">
+    <a class="brand" href="${pageContext.request.contextPath}/"><span class="brand-mark">C</span> CloudLogin</a>
+    <nav class="nav">
+      <a class="hide-sm" href="${pageContext.request.contextPath}/#how-it-works">How it works</a>
+      <a class="hide-sm" href="${pageContext.request.contextPath}/#architecture">Architecture</a>
+      <c:choose>
+        <c:when test="${loggedIn}">
+          <a class="btn btn-ghost btn-small" href="${pageContext.request.contextPath}/home">Sign out</a>
+        </c:when>
+        <c:otherwise>
+          <a href="${pageContext.request.contextPath}/login">Log in</a>
+          <a class="btn btn-primary btn-small" href="${pageContext.request.contextPath}/register">Sign up</a>
+        </c:otherwise>
+      </c:choose>
+    </nav>
+  </div>
+</header>
+<main>
+<div class="container">

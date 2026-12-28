@@ -33,11 +33,14 @@ public class LoginController {
 		if (employee.isPresent() && passwordEncoder.matches(password, employee.get().passwordHash())) {
 			ModelAndView mv = new ModelAndView("user");
 			mv.addObject("username", employee.get().firstName());
+			mv.addObject("memberSince", employee.get().registered());
+			mv.addObject("loggedIn", true);
 			return mv;
 		}
 
 		ModelAndView mv = new ModelAndView("login");
 		mv.addObject("errorMessage", "Invalid username or password");
+		mv.addObject("userName", userName);
 		mv.setStatus(HttpStatus.UNAUTHORIZED);
 		return mv;
 	}

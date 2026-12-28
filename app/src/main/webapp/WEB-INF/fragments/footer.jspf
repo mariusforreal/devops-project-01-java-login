@@ -1,0 +1,19 @@
+<%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
+<%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+</div>
+</main>
+<footer class="site-footer">
+  <div class="container">
+    <span>CloudLogin &middot; Spring Boot on Tomcat &middot; provisioned with Terraform</span>
+    <span>
+      <c:choose>
+        <c:when test="${instance.onAws}">
+          Served by <span class="mono"><c:out value="${instance.id}"/></span> in <c:out value="${instance.zone}"/>
+        </c:when>
+        <c:otherwise>Running locally</c:otherwise>
+      </c:choose>
+    </span>
+  </div>
+</footer>
+</body>
+</html>

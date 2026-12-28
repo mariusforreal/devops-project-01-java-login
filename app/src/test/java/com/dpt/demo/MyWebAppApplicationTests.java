@@ -1,9 +1,11 @@
 package com.dpt.demo;
 
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.forwardedUrl;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -26,7 +28,24 @@ class MyWebAppApplicationTests {
 
 	@Test
 	void homePageRenders() throws Exception {
-		mvc.perform(get("/")).andExpect(status().isOk()).andExpect(forwardedUrl("/pages/home.jsp"));
+		mvc.perform(get("/")).andExpect(status().isOk()).andExpect(forwardedUrl("/WEB-INF/pages/home.jsp"));
+	}
+
+	@Test
+	void loginAndRegisterPagesRender() throws Exception {
+		mvc.perform(get("/login")).andExpect(status().isOk()).andExpect(forwardedUrl("/WEB-INF/pages/login.jsp"));
+		mvc.perform(get("/register")).andExpect(status().isOk()).andExpect(forwardedUrl("/WEB-INF/pages/register.jsp"));
+	}
+
+	@Test
+	void contentSecurityPolicyIsSent() throws Exception {
+		mvc.perform(get("/")).andExpect(header().string("Content-Security-Policy", containsString("default-src 'self'")))
+				.andExpect(header().string("Content-Security-Policy", containsString("frame-ancestors 'none'")));
+	}
+
+	@Test
+	void unknownPageShowsFriendlyErrorPage() throws Exception {
+		mvc.perform(get("/does-not-exist")).andExpect(status().isNotFound());
 	}
 
 	@Test
@@ -45,8 +64,9 @@ class MyWebAppApplicationTests {
 
 		mvc.perform(post("/login").with(csrf()).param("userName", "ada").param("password", "correct-horse"))
 				.andExpect(status().isOk())
-				.andExpect(forwardedUrl("/pages/user.jsp"))
-				.andExpect(model().attribute("username", "Ada"));
+				.andExpect(forwardedUrl("/WEB-INF/pages/user.jsp"))
+				.andExpect(model().attribute("username", "Ada"))
+				.andExpect(model().attributeExists("memberSince"));
 	}
 
 	@Test
@@ -79,7 +99,7 @@ class MyWebAppApplicationTests {
 
 		mvc.perform(post("/login").with(csrf()).param("userName", "cy").param("password", "wrong-password"))
 				.andExpect(status().isUnauthorized())
-				.andExpect(forwardedUrl("/pages/login.jsp"));
+				.andExpect(forwardedUrl("/WEB-INF/pages/login.jsp"));
 	}
 
 	@Test

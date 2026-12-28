@@ -33,7 +33,7 @@ public class RegisterController {
 		ModelAndView mv = new ModelAndView("register");
 
 		if (result.hasErrors()) {
-			mv.addObject("message", result.getAllErrors().get(0).getDefaultMessage());
+			mv.addObject("errors", result.getAllErrors().stream().map(e -> e.getDefaultMessage()).toList());
 			mv.setStatus(HttpStatus.BAD_REQUEST);
 			return mv;
 		}
@@ -42,11 +42,13 @@ public class RegisterController {
 			users.create(form.getFirstName(), form.getLastName(), form.getEmail(), form.getUserName(),
 					passwordEncoder.encode(form.getPassword()));
 		} catch (DuplicateKeyException ex) {
-			mv.addObject("message", "That user name or email is already registered");
+			mv.addObject("errors", java.util.List.of("That user name or email is already registered"));
 			mv.setStatus(HttpStatus.CONFLICT);
 			return mv;
 		}
 
+		// Show an empty form together with the confirmation.
+		mv.addObject("form", new RegistrationForm());
 		mv.addObject("message", "user account has been added for " + form.getUserName());
 		return mv;
 	}

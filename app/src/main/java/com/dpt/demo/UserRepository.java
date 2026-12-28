@@ -27,9 +27,9 @@ public class UserRepository {
 
 	public Optional<Employee> findByUsername(String username) {
 		return jdbc.query(
-				"SELECT first_name, username, password FROM Employee WHERE username = ?",
+				"SELECT first_name, username, password, regdate FROM Employee WHERE username = ?",
 				(rs, rowNum) -> new Employee(rs.getString("first_name"), rs.getString("username"),
-						rs.getString("password")),
+						rs.getString("password"), rs.getDate("regdate").toLocalDate()),
 				username).stream().findFirst();
 	}
 
