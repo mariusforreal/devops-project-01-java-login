@@ -53,8 +53,8 @@ HTTPS is supported by passing `acm_certificate_arn`.
 
 ## Prerequisites
 
-- AWS credentials allowed to create the resources above. Terraform also needs read access to
-  `ec2:DescribeAvailabilityZones`, `ec2:DescribeImages` and `ssm:GetParameter` (used to pick AZs and the latest AMI).
+- AWS credentials allowed to create the resources above. Terraform also needs `ec2:DescribeAvailabilityZones` and
+  `ssm:GetParameter` (used to pick AZs and the latest AMI); an organization SCP that denies them makes `plan` fail.
 - Terraform >= 1.5
 - JDK 17 and Maven 3.9+ (`brew install openjdk@17 maven`)
 
@@ -98,9 +98,17 @@ GitHub Actions (`.github/workflows/ci.yml`) runs both on every push and pull req
 | `mvn clean package` (8 tests) | Passing, produces `dptweb-1.0.war` |
 | Local smoke test with curl (JSP pages, register, login, bad password, SQLi, CSRF) | Passing |
 | `terraform fmt` and `terraform validate` | Passing |
-| `terraform apply` on real AWS | **Not run.** The account used while building this has an SCP that denies the EC2/SSM read calls above, so `plan` could not finish |
+| `terraform apply` on real AWS (66 resources, us-east-1) | Passing |
+| Both ASG instances bootstrap Tomcat from user data and pass ALB health checks | Passing |
+| Register, login, wrong password, duplicate user, SQL injection and missing CSRF token, through the ALB against RDS | Passing (200 / Welcome / 401 / 409 / 401 / 403) |
 
-The user data script and the live AWS behaviour (Tomcat bootstrap, ALB health checks) are therefore untested end to end.
+### First-apply hiccup
+
+On a brand-new AWS account the first `terraform apply` can fail while creating the Auto Scaling group with
+*"Access denied when attempting to assume role ... AWSServiceRoleForAutoScaling"*. AWS creates that service-linked role
+on first use and it takes a few seconds to propagate. The group itself is created and works. Run
+`terraform untaint module.asg.aws_autoscaling_group.app` and then `terraform apply` again to finish (a plain re-apply would
+replace the group instead).
 
 ## Cost and teardown
 
